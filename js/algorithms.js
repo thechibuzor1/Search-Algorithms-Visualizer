@@ -23,7 +23,8 @@ export function* bfsStepByStep(graph, start, goal) {
         }
 
         const neighbors = graph.getNeighbors(node);
-        for (const neighbor of neighbors) {
+        const sortedNeighbors = [...neighbors].sort(); // Alphabetical sort (copy to avoid mutation)
+        for (const neighbor of sortedNeighbors) {
             if (!visited.has(neighbor)) {
                 visited.add(neighbor);
                 queue.push([...path, neighbor]);
@@ -59,8 +60,8 @@ export function* dfsStepByStep(graph, start, goal) {
             }
 
             const neighbors = graph.getNeighbors(node);
-            for (let i = neighbors.length - 1; i >= 0; i--) {
-                const neighbor = neighbors[i];
+            const sortedNeighbors = [...neighbors].sort().reverse(); // Reverse alphabetical for DFS
+            for (const neighbor of sortedNeighbors) {
                 if (!visited.has(neighbor)) {
                     stack.push([...path, neighbor]);
                 }
@@ -99,8 +100,8 @@ export function* dlsStepByStep(graph, start, goal, limit = 3) {
 
             if (depth < limit) {
                 const neighbors = graph.getNeighbors(node);
-                for (let i = neighbors.length - 1; i >= 0; i--) {
-                    const neighbor = neighbors[i];
+                const sortedNeighbors = [...neighbors].sort().reverse(); // Reverse alphabetical for DLS
+                for (const neighbor of sortedNeighbors) {
                     if (!visited.has(neighbor)) {
                         stack.push([[...path, neighbor], depth + 1]);
                     }
@@ -174,7 +175,9 @@ export function* ucsStepByStep(graph, start, goal) {
         }
 
         const neighbors = graph.getNeighbors(node);
-        for (const neighbor of neighbors) {
+        // For UCS, sorting by node label for consistent ordering when costs are equal
+        const sortedNeighbors = [...neighbors].sort();
+        for (const neighbor of sortedNeighbors) {
             if (!visited.has(neighbor)) {
                 const newCost = cost + graph.getWeight(node, neighbor);
                 const newPath = [...path, neighbor];

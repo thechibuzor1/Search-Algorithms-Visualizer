@@ -17,6 +17,7 @@ export class Controller {
         this.delay = 500;
         this.currentStep = null;
         this.currentAlgorithm = 'bfs';
+        this.explorationOrder = [];
 
         this.startBtn = document.getElementById('startBtn');
         this.pauseBtn = document.getElementById('pauseBtn');
@@ -31,6 +32,8 @@ export class Controller {
         this.nodesExplored = document.getElementById('nodesExplored');
         this.pathLength = document.getElementById('pathLength');
         this.pathCost = document.getElementById('pathCost');
+        this.explorationList = document.getElementById('explorationList');
+        this.explorationCount = document.getElementById('explorationCount');
 
         this.setupEventListeners();
     }
@@ -128,6 +131,10 @@ export class Controller {
             return;
         }
 
+        // Reset exploration order for new search
+        this.explorationOrder = [];
+        this.updateExplorationDisplay();
+
         this.graph.setStartNode(startNode);
         this.graph.setGoalNode(goalNode);
         this.renderer.draw();
@@ -201,6 +208,14 @@ export class Controller {
             return;
         }
 
+        // Track exploration order
+        if (result.value.type === 'visit' && result.value.node) {
+            if (!this.explorationOrder.includes(result.value.node)) {
+                this.explorationOrder.push(result.value.node);
+                this.updateExplorationDisplay();
+            }
+        }
+
         this.renderer.update(result.value);
         this.updateStats(result.value);
         this.updateInfoFromStep(result.value);
@@ -240,8 +255,10 @@ export class Controller {
         this.stop();
         this.generator = null;
         this.currentStep = null;
+        this.explorationOrder = [];
         this.renderer.reset();
         this.resetStats();
+        this.updateExplorationDisplay();
         this.updateInfo('Reset. Ready to search.', 'info');
         this.updateButtons();
     }
@@ -266,6 +283,9 @@ export class Controller {
             } else {
                 this.pathCost.textContent = step.path.length - 1 + ' (unweighted)';
             }
+            
+            // Final exploration order update
+            this.updateExplorationDisplay();
         } else if (step.type === 'failure') {
             this.updateInfo('No path found!', 'error');
         } else {
@@ -321,6 +341,33 @@ export class Controller {
         }
     }
 
+    updateExplorationDisplay() {
+        const list = this.explorationList;
+        const count = this.explorationCount;
+        
+        count.textContent = this.explorationOrder.length + ' nodes';
+        
+        if (this.explorationOrder.length === 0) {
+            list.innerHTML = '<span class="exploration-empty">No nodes explored yet</span>';
+            return;
+        }
+        
+        let html = '';
+        for (let i = 0; i < this.explorationOrder.length; i++) {
+            const node = this.explorationOrder[i];
+            const isCurrent = (i === this.explorationOrder.length - 1);
+            const className = isCurrent ? 'exploration-node current' : 'exploration-node visited';
+            html += '<span class="' + className + '">' + node + '</span>';
+            if (i < this.explorationOrder.length - 1) {
+                html += '<span class="exploration-arrow"> → </span>';
+            }
+        }
+        list.innerHTML = html;
+        
+        // Auto-scroll to bottom
+        list.scrollTop = list.scrollHeight;
+    }
+
     updateInfo(message, type = 'info') {
         const colors = {
             info: '#2c3e50',
@@ -373,9 +420,6 @@ export class Controller {
             this.pauseBtn.disabled = false;
             this.pauseBtn.style.opacity = '1';
         } else if (this.isRunning && this.isPaused) {
-            this.startBtn.textContent = 'Resume';
-            this.startBtn.disabled = false;
-            this.startBtn.style.opacity = '1';
             this.pauseBtn.textContent = 'Resume';
             this.pauseBtn.disabled = false;
             this.pauseBtn.style.opacity = '1';

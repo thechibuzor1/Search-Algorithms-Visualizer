@@ -209,7 +209,7 @@ input[type="range"]::-moz-range-thumb {
     font-family: 'Computer Modern', 'Georgia', serif;
 }
 
-/* Algorithm Note - NEW */
+/* Algorithm Note */
 .algorithm-note {
     background: #f8f9fa;
     border-left: 3px solid #2c3e50;
@@ -257,6 +257,10 @@ button {
     letter-spacing: 0.5px;
     background: #ffffff;
     color: #2c3e50;
+    text-align: center;  
+    display: flex;       
+    justify-content: center; 
+    align-items: center; 
 }
 
 button:hover:not(:disabled) {
@@ -282,6 +286,10 @@ button:disabled {
 .btn-warning {
     background: #ffffff;
     color: #2c3e50;
+    text-align: center;  
+    display: flex;       
+    justify-content: center; 
+    align-items: center; 
 }
 
 .btn-warning:hover:not(:disabled) {
@@ -350,6 +358,92 @@ button:disabled {
     font-family: 'Computer Modern', 'Georgia', serif;
 }
 
+/* Exploration Panel - NEW */
+#explorationPanel {
+    background: #ffffff;
+    border: 1px solid #e0e0e0;
+    padding: 12px 15px;
+    margin: 15px 0;
+}
+
+.exploration-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+}
+
+.exploration-label {
+    font-size: 0.75rem;
+    color: #777;
+    font-weight: 500;
+    font-family: 'Computer Modern', 'Georgia', serif;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.exploration-count {
+    font-size: 0.75rem;
+    color: #2c3e50;
+    font-weight: 600;
+    font-family: 'Computer Modern', 'Georgia', serif;
+}
+
+.exploration-list {
+    min-height: 40px;
+    max-height: 120px;
+    overflow-y: auto;
+    padding: 5px 0;
+    font-family: 'Computer Modern', 'Georgia', serif;
+    font-size: 0.85rem;
+    line-height: 1.8;
+    color: #2c3e50;
+    word-break: break-all;
+}
+
+.exploration-list::-webkit-scrollbar {
+    width: 4px;
+}
+
+.exploration-list::-webkit-scrollbar-track {
+    background: #f0f0f0;
+}
+
+.exploration-list::-webkit-scrollbar-thumb {
+    background: #b0b0b0;
+}
+
+.exploration-empty {
+    color: #aaa;
+    font-style: italic;
+    font-size: 0.85rem;
+}
+
+.exploration-node {
+    display: inline-block;
+    padding: 1px 6px;
+    margin: 1px 2px;
+    background: #f0f4f8;
+    border-radius: 2px;
+    font-weight: 500;
+    font-size: 0.85rem;
+}
+
+.exploration-node.current {
+    background: #FF6B6B;
+    color: white;
+}
+
+.exploration-node.visited {
+    background: #4ECDC4;
+    color: white;
+}
+
+.exploration-arrow {
+    color: #999;
+    margin: 0 2px;
+}
+
 /* Info Panel - Academic Style */
 #infoPanel {
     background: #ffffff;
@@ -415,6 +509,11 @@ button:disabled {
     
     .legend {
         gap: 10px;
+    }
+    
+    .exploration-list {
+        max-height: 80px;
+        font-size: 0.8rem;
     }
 }
 
