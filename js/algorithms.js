@@ -71,64 +71,62 @@ export function* dfsStepByStep(graph, start, goal) {
     yield { type: 'failure' };
 }
 
-// Depth-Limited Search
+// Depth-Limited Search (fixed: path-based cycle check instead of global visited)
 export function* dlsStepByStep(graph, start, goal, limit = 3) {
-    const visited = new Set();
-    const stack = [[start, 0]];
+    const stack = [[[start], 0]];
 
     while (stack.length > 0) {
         const [path, depth] = stack.pop();
         const node = path[path.length - 1];
 
-        if (!visited.has(node)) {
-            visited.add(node);
-            yield { 
-                type: 'visit', 
-                node: node, 
-                path: path, 
-                depth: depth, 
-                limit: limit,
-                frontier: stack.map(([p]) => p[p.length - 1]), 
-                visited: Array.from(visited),
-                explored: visited.size
-            };
+        yield {
+            type: 'visit',
+            node: node,
+            path: path,
+            depth: depth,
+            limit: limit,
+            frontier: stack.map(([p]) => p[p.length - 1]),
+            visited: path,
+            explored: path.length
+        };
 
-            if (node === goal) {
-                yield { type: 'goal', path: path, cost: path.length - 1, depth: depth };
-                return;
-            }
+        if (node === goal) {
+            yield { type: 'goal', path: path, cost: path.length - 1, depth: depth };
+            return;
+        }
 
-            if (depth < limit) {
-                const neighbors = graph.getNeighbors(node);
-                const sortedNeighbors = [...neighbors].sort().reverse(); // Reverse alphabetical for DLS
-                for (const neighbor of sortedNeighbors) {
-                    if (!visited.has(neighbor)) {
-                        stack.push([[...path, neighbor], depth + 1]);
-                    }
+        if (depth < limit) {
+            const neighbors = graph.getNeighbors(node);
+            for (let i = neighbors.length - 1; i >= 0; i--) {
+                const neighbor = neighbors[i];
+                // only prevent cycles on the current path, not global reuse
+                if (!path.includes(neighbor)) {
+                    stack.push([[...path, neighbor], depth + 1]);
                 }
-            } else {
-                yield { type: 'cutoff', node: node, depth: depth, limit: limit };
             }
+        } else {
+            yield { type: 'cutoff', node: node, depth: depth, limit: limit };
         }
     }
+
     yield { type: 'failure' };
 }
 
-// Iterative Deepening Search
+// Iterative Deepening Search (unchanged logic — correctness now flows from the fixed DLS)
 export function* idsStepByStep(graph, start, goal) {
     let limit = 0;
     let totalExplored = 0;
-    
+
     while (true) {
         const generator = dlsStepByStep(graph, start, goal, limit);
         let cutoffOccurred = false;
-        
+
         for (const step of generator) {
             if (step.type === 'visit' && step.explored) {
                 totalExplored = Math.max(totalExplored, step.explored);
             }
             yield { ...step, limit: limit, totalExplored: totalExplored };
-            
+
             if (step.type === 'cutoff') {
                 cutoffOccurred = true;
             }
@@ -136,9 +134,9 @@ export function* idsStepByStep(graph, start, goal) {
                 return;
             }
         }
-        
+
         if (!cutoffOccurred) {
-            yield { type: 'failure' };
+            yield { type: 'failure', limit: limit, totalExplored: totalExplored };
             return;
         }
         limit++;

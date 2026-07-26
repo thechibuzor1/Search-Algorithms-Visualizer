@@ -194,40 +194,53 @@ export class Renderer {
     }
 
     toggleEdgeMode() {
-        this.isEdgeMode = !this.isEdgeMode;
-        this.edgeStartNode = null;
-        const btn = document.getElementById('edgeModeBtn');
-        if (this.isEdgeMode) {
-            if (this.isRemoveMode) {
-                this.isRemoveMode = false;
-                document.getElementById('removeEdgeBtn').textContent = 'Remove Edge';
-                document.getElementById('removeEdgeBtn').style.background = '';
-            }
-            btn.style.background = '#2c3e50';
-            btn.style.color = '#ffffff';
-            btn.textContent = 'Exit Edge Mode';
-            this.canvas.style.cursor = 'crosshair';
-            document.getElementById('infoPanel').innerHTML = 
-                'Edge Mode: Click a node, then click another node to create an edge';
-        } else {
-            btn.style.background = '';
-            btn.style.color = '';
-            btn.textContent = 'Edge Mode';
-            this.canvas.style.cursor = 'default';
-            document.getElementById('infoPanel').innerHTML = 
-                'Click to add nodes, drag to move them. Right-click to set start/goal.';
-        }
+    // If remove mode is active, turn it off first
+    if (this.isRemoveMode) {
+        this.isRemoveMode = false;
+        const removeBtn = document.getElementById('removeEdgeBtn');
+        removeBtn.style.background = '';
+        removeBtn.style.color = '';
+        removeBtn.textContent = 'Remove Edge';
+    }
+    
+    // Toggle edge mode
+    this.isEdgeMode = !this.isEdgeMode;
+    this.edgeStartNode = null;
+    const btn = document.getElementById('edgeModeBtn');
+    
+    if (this.isEdgeMode) {
+        btn.style.background = '#2c3e50';
+        btn.style.color = '#ffffff';
+        btn.textContent = 'Exit Edge Mode';
+        this.canvas.style.cursor = 'crosshair';
+        document.getElementById('infoPanel').innerHTML = 
+            'Edge Mode: Click a node, then click another node to create an edge';
+    } else {
+        btn.style.background = '';
+        btn.style.color = '';
+        btn.textContent = 'Edge Mode';
+        this.canvas.style.cursor = 'default';
+        document.getElementById('infoPanel').innerHTML = 
+            'Click to add nodes, drag to move them. Right-click to set start/goal.';
+    }
     }
 
     toggleRemoveMode() {
+        // If edge mode is active, turn it off first
+        if (this.isEdgeMode) {
+            this.isEdgeMode = false;
+            this.edgeStartNode = null;
+            const edgeBtn = document.getElementById('edgeModeBtn');
+            edgeBtn.style.background = '';
+            edgeBtn.style.color = '';
+            edgeBtn.textContent = 'Edge Mode';
+        }
+        
+        // Toggle remove mode
         this.isRemoveMode = !this.isRemoveMode;
         const btn = document.getElementById('removeEdgeBtn');
+        
         if (this.isRemoveMode) {
-            if (this.isEdgeMode) {
-                this.isEdgeMode = false;
-                document.getElementById('edgeModeBtn').textContent = 'Edge Mode';
-                document.getElementById('edgeModeBtn').style.background = '';
-            }
             btn.style.background = '#e74c3c';
             btn.style.color = '#ffffff';
             btn.textContent = 'Exit Remove Mode';

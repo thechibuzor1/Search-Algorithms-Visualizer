@@ -8,6 +8,7 @@ import {
 
 export class Controller {
     constructor(graph, renderer) {
+        console.log('Controller constructor called');
         this.graph = graph;
         this.renderer = renderer;
         this.generator = null;
@@ -35,13 +36,27 @@ export class Controller {
         this.explorationList = document.getElementById('explorationList');
         this.explorationCount = document.getElementById('explorationCount');
 
+        console.log('Info panel element:', this.infoPanel);
+        console.log('Info panel HTML:', this.infoPanel ? this.infoPanel.innerHTML : 'null');
+
         this.setupEventListeners();
+        console.log('Controller setup complete');
     }
 
     setupEventListeners() {
-        this.startBtn.addEventListener('click', () => this.start());
-        this.pauseBtn.addEventListener('click', () => this.togglePause());
-        this.resetBtn.addEventListener('click', () => this.reset());
+        console.log('Setting up event listeners');
+        this.startBtn.addEventListener('click', () => {
+            console.log('Start button clicked');
+            this.start();
+        });
+        this.pauseBtn.addEventListener('click', () => {
+            console.log('Pause button clicked');
+            this.togglePause();
+        });
+        this.resetBtn.addEventListener('click', () => {
+            console.log('Reset button clicked');
+            this.reset();
+        });
 
         this.speedSlider.addEventListener('input', (e) => {
             this.delay = parseInt(e.target.value);
@@ -52,6 +67,7 @@ export class Controller {
         });
 
         this.algorithmSelect.addEventListener('change', () => {
+            console.log('Algorithm changed to:', this.algorithmSelect.value);
             this.currentAlgorithm = this.algorithmSelect.value;
             this.toggleDepthLimit();
             this.updateAlgorithmNote();
@@ -61,9 +77,11 @@ export class Controller {
         document.addEventListener('keydown', (e) => {
             if (e.key === ' ' || e.key === 'Space') {
                 e.preventDefault();
+                console.log('Space key pressed');
                 this.togglePause();
             }
             if (e.key === 'r' || e.key === 'R') {
+                console.log('R key pressed');
                 this.reset();
             }
         });
@@ -111,8 +129,13 @@ export class Controller {
     }
 
     start() {
-        if (this.isRunning && !this.isPaused) return;
+        console.log('start() called');
+        if (this.isRunning && !this.isPaused) {
+            console.log('Already running');
+            return;
+        }
         if (this.isRunning && this.isPaused) {
+            console.log('Resuming from pause');
             this.isPaused = false;
             this.startInterval();
             this.updateButtons();
@@ -121,12 +144,15 @@ export class Controller {
 
         const startNode = this.startNodeInput.value.trim().toUpperCase();
         const goalNode = this.goalNodeInput.value.trim().toUpperCase();
+        console.log('Start node:', startNode, 'Goal node:', goalNode);
         
         if (!this.graph.nodes.has(startNode)) {
+            console.log('Start node does not exist');
             this.updateInfo('Start node ' + startNode + ' does not exist!', 'error');
             return;
         }
         if (!this.graph.nodes.has(goalNode)) {
+            console.log('Goal node does not exist');
             this.updateInfo('Goal node ' + goalNode + ' does not exist!', 'error');
             return;
         }
@@ -142,6 +168,8 @@ export class Controller {
         const algo = this.algorithmSelect.value;
         const limit = parseInt(this.depthLimitInput.value) || 3;
         this.currentAlgorithm = algo;
+
+        console.log('Algorithm:', algo, 'Limit:', limit);
 
         try {
             switch(algo) {
@@ -164,7 +192,9 @@ export class Controller {
                     this.updateInfo('Unknown algorithm!', 'error');
                     return;
             }
+            console.log('Generator created successfully');
         } catch (error) {
+            console.error('Error creating generator:', error);
             this.updateInfo('Error: ' + error.message, 'error');
             return;
         }
@@ -183,6 +213,7 @@ export class Controller {
         this.intervalId = setInterval(() => {
             this.nextStep();
         }, this.delay);
+        console.log('Interval started with delay:', this.delay);
     }
 
     restartInterval() {
@@ -195,33 +226,114 @@ export class Controller {
     }
 
     nextStep() {
-        if (!this.generator) return;
-        
-        const result = this.generator.next();
-        this.currentStep = result.value;
+    if (!this.generator) {
+        console.log('No generator');
+        return;
+    }
+    
+    const result = this.generator.next();
+    this.currentStep = result.value;
+    console.log('Next step:', result.done ? 'done' : 'step', result.value);
 
-        if (result.done) {
+    // Handle the step if it has a type
+    if (result.value && result.value.type) {
+        console.log('Processing step type:', result.value.type);
+        
+        // Handle failure immediately when it's yielded
+        if (result.value.type === 'failure') {
+            console.log('FAILURE detected in step!');
             this.stop();
-            if (this.currentStep) {
-                this.handleResult(this.currentStep);
-            }
+            this.handleResult(result.value);
             return;
         }
-
-        // Track exploration order
+        
+        // Handle goal immediately when it's yielded
+        if (result.value.type === 'goal') {
+            console.log('GOAL detected in step!');
+            this.stop();
+            this.handleResult(result.value);
+            return;
+        }
+        
+        // Handle visit steps normally
         if (result.value.type === 'visit' && result.value.node) {
             if (!this.explorationOrder.includes(result.value.node)) {
                 this.explorationOrder.push(result.value.node);
                 this.updateExplorationDisplay();
             }
+            this.updateInfoFromStep(result.value);
         }
-
+        
+        // Always update renderer and stats
         this.renderer.update(result.value);
         this.updateStats(result.value);
-        this.updateInfoFromStep(result.value);
+    } else if (result.done) {
+        // Generator is done without a final step
+        console.log('Generator done with no final step');
+        this.stop();
+        this.updateInfo('Search completed.', 'info');
+        return;
+    }
+
+    // If the generator is done and we haven't handled it yet
+    if (result.done && !result.value) {
+        console.log('Generator done with no value');
+        this.stop();
+        if (this.currentStep && this.currentStep.type === 'failure') {
+            this.handleResult(this.currentStep);
+        } else {
+            this.updateInfo('Search completed.', 'info');
+        }
+    }
+    }  
+
+    handleResult(step) {
+        console.log('handleResult called with step:', step);
+        console.log('step.type:', step.type);
+        
+        if (!step || !step.type) {
+            console.log('Invalid step in handleResult');
+            return;
+        }
+        
+        if (step.type === 'goal') {
+            console.log('GOAL REACHED!');
+            this.renderer.update(step);
+            this.updateStats(step);
+            
+            const isWeighted = this.currentAlgorithm === 'ucs';
+            const costLabel = isWeighted ? 'Path Cost (weighted)' : 'Path Cost (unweighted)';
+            const costValue = step.cost !== undefined ? step.cost : step.path.length - 1;
+            
+            const message = 'Goal reached! Path: ' + step.path.join(' -> ') + 
+                        ' | ' + costLabel + ': ' + costValue;
+            
+            console.log('Goal message:', message);
+            this.updateInfo(message, 'success');
+            
+            this.pathLength.textContent = step.path.length - 1;
+            this.pathLength.className = 'stat-value';
+            if (step.cost !== undefined) {
+                this.pathCost.textContent = step.cost;
+            } else {
+                this.pathCost.textContent = step.path.length - 1 + ' (unweighted)';
+            }
+            this.pathCost.className = 'stat-value';
+            
+            this.updateExplorationDisplay();
+            
+        } else if (step.type === 'failure') {
+            console.log('NO PATH FOUND!');
+            this.showNoPathFound();
+            this.renderer.draw();
+        } else {
+            console.log('Unknown step type:', step.type);
+            this.updateInfo('Search completed.', 'warning');
+        }
     }
 
     togglePause() {
+        console.log('togglePause called, isRunning:', this.isRunning, 'isPaused:', this.isPaused);
         if (!this.isRunning) {
             this.start();
             return;
@@ -232,14 +344,17 @@ export class Controller {
             clearInterval(this.intervalId);
             this.intervalId = null;
             this.updateInfo('Paused', 'info');
+            console.log('Paused');
         } else {
             this.startInterval();
             this.updateInfo('Resumed', 'info');
+            console.log('Resumed');
         }
         this.updateButtons();
     }
 
     stop() {
+        console.log('stop() called');
         this.isRunning = false;
         this.isPaused = false;
         if (this.intervalId) {
@@ -252,6 +367,7 @@ export class Controller {
     }
 
     reset() {
+        console.log('reset() called');
         this.stop();
         this.generator = null;
         this.currentStep = null;
@@ -263,42 +379,75 @@ export class Controller {
         this.updateButtons();
     }
 
-    handleResult(step) {
-        if (step.type === 'goal') {
-            this.renderer.update(step);
-            this.updateStats(step);
-            
-            const isWeighted = this.currentAlgorithm === 'ucs';
-            const costLabel = isWeighted ? 'Path Cost (weighted)' : 'Path Cost (unweighted)';
-            
-            this.updateInfo(
-                'Goal reached! Path: ' + step.path.join(' -> ') + 
-                ' | ' + costLabel + ': ' + (step.cost !== undefined ? step.cost : step.path.length - 1),
-                'success'
-            );
-            
-            this.pathLength.textContent = step.path.length - 1;
-            if (step.cost !== undefined) {
-                this.pathCost.textContent = step.cost;
-            } else {
-                this.pathCost.textContent = step.path.length - 1 + ' (unweighted)';
+   
+
+    showNoPathFound() {
+        console.log('showNoPathFound called');
+        
+        const algoName = this.algorithmSelect.options[this.algorithmSelect.selectedIndex].text;
+        const startNode = this.startNodeInput.value.trim().toUpperCase();
+        const goalNode = this.goalNodeInput.value.trim().toUpperCase();
+        
+        const message = 'No path found from ' + startNode + ' to ' + goalNode + 
+                        ' using ' + algoName + '. The graph is disconnected or the goal is unreachable.';
+        
+        console.log('No path message:', message);
+        this.updateInfo(message, 'error');
+        
+        // Update stats to show failure
+        this.pathLength.textContent = 'No path';
+        this.pathLength.className = 'stat-value no-path';
+        this.pathCost.textContent = 'No path';
+        this.pathCost.className = 'stat-value no-path';
+        
+        // Update exploration display to show failure
+        const list = this.explorationList;
+        const count = this.explorationCount;
+        count.textContent = this.explorationOrder.length + ' nodes (no path)';
+        
+        let html = '';
+        for (let i = 0; i < this.explorationOrder.length; i++) {
+            const node = this.explorationOrder[i];
+            html += '<span class="exploration-node visited">' + node + '</span>';
+            if (i < this.explorationOrder.length - 1) {
+                html += '<span class="exploration-arrow"> → </span>';
             }
-            
-            // Final exploration order update
-            this.updateExplorationDisplay();
-        } else if (step.type === 'failure') {
-            this.updateInfo('No path found!', 'error');
+        }
+        html += ' <span class="exploration-failure">NO PATH FOUND</span>';
+        list.innerHTML = html;
+        list.scrollTop = list.scrollHeight;
+    }
+
+    updateInfo(message, type = 'info') {
+        console.log('updateInfo called with message:', message, 'type:', type);
+        console.log('infoPanel element:', this.infoPanel);
+        
+        const colors = {
+            info: '#2c3e50',
+            success: '#27ae60',
+            error: '#e74c3c',
+            warning: '#f39c12'
+        };
+        
+        if (this.infoPanel) {
+            const color = colors[type] || colors.info;
+            const html = '<span style="color: ' + color + '; font-weight: bold;">' + message + '</span>';
+            console.log('Setting infoPanel HTML to:', html);
+            this.infoPanel.innerHTML = html;
+            console.log('infoPanel innerHTML after update:', this.infoPanel.innerHTML);
         } else {
-            this.updateInfo('Search completed.', 'warning');
+            console.error('infoPanel is null!');
         }
     }
 
     updateStats(step) {
+        console.log('updateStats called with step:', step);
         if (step.explored !== undefined) {
             this.nodesExplored.textContent = step.explored;
         }
         if (step.path) {
             this.pathLength.textContent = step.path.length - 1;
+            this.pathLength.className = 'stat-value';
         }
         if (step.cost !== undefined) {
             const isWeighted = this.currentAlgorithm === 'ucs';
@@ -307,16 +456,21 @@ export class Controller {
             } else {
                 this.pathCost.textContent = step.path ? step.path.length - 1 : '-';
             }
+            this.pathCost.className = 'stat-value';
         }
     }
 
     resetStats() {
+        console.log('resetStats called');
         this.nodesExplored.textContent = '0';
         this.pathLength.textContent = '-';
+        this.pathLength.className = 'stat-value';
         this.pathCost.textContent = '-';
+        this.pathCost.className = 'stat-value';
     }
 
     updateInfoFromStep(step) {
+        console.log('updateInfoFromStep called with step:', step);
         if (step.type === 'visit') {
             const isWeighted = this.currentAlgorithm === 'ucs';
             let info = 'Visiting: <strong>' + step.node + '</strong><br>';
@@ -363,19 +517,7 @@ export class Controller {
             }
         }
         list.innerHTML = html;
-        
-        // Auto-scroll to bottom
         list.scrollTop = list.scrollHeight;
-    }
-
-    updateInfo(message, type = 'info') {
-        const colors = {
-            info: '#2c3e50',
-            success: '#27ae60',
-            error: '#e74c3c',
-            warning: '#f39c12'
-        };
-        this.infoPanel.innerHTML = '<span style="color: ' + (colors[type] || colors.info) + '">' + message + '</span>';
     }
 
     setControlsEnabled(enabled) {

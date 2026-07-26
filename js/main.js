@@ -14,11 +14,6 @@ document.getElementById('edgeModeBtn').addEventListener('click', () => {
     renderer.toggleEdgeMode();
 });
 
-// Remove edge button handler
-document.getElementById('removeEdgeBtn').addEventListener('click', () => {
-    renderer.toggleRemoveMode();
-});
-
 // Clear graph
 document.getElementById('clearGraphBtn').addEventListener('click', () => {
     if (confirm('Clear the entire graph?')) {
@@ -94,7 +89,6 @@ console.log('Search Algorithm Visualizer ready!');
 console.log('Instructions:');
 console.log('  - Click canvas to add nodes');
 console.log('  - Click "Edge Mode" to connect nodes');
-console.log('  - Click "Remove Edge" then click an edge to delete it');
 console.log('  - Right-click node to set as start/goal');
 console.log('  - Press Space to pause/resume');
 console.log('  - Press R to reset');
