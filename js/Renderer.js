@@ -11,6 +11,7 @@ export class Renderer {
         this.isEdgeMode = false;
         this.edgeStartNode = null;
         this.isRemoveMode = false;
+        this.isDeleteMode = false;
         
         this.animationState = {
             visited: [],
@@ -51,7 +52,6 @@ export class Renderer {
     }
 
     findEdgeAt(x, y) {
-        // Check if click is near any edge
         const threshold = 10;
         for (const [from, neighbors] of this.graph.edges) {
             const fromNode = this.graph.getNode(from);
@@ -61,7 +61,6 @@ export class Renderer {
                 const toNode = this.graph.getNode(to);
                 if (!toNode) continue;
                 
-                // Check distance from point to line segment
                 const dist = this.distanceToSegment(x, y, fromNode.x, fromNode.y, toNode.x, toNode.y);
                 if (dist < threshold) {
                     return { from: from, to: to };
@@ -92,7 +91,56 @@ export class Renderer {
     onMouseDown(e) {
         const { x, y } = this.getCanvasCoords(e);
         
-        // Handle remove mode
+        // Handle DELETE mode - highest priority
+        if (this.isDeleteMode) {
+            const node = this.findNodeAt(x, y);
+            console.log('Delete mode - node found:', node);
+            
+            if (node) {
+                const nodeLabel = node;
+                const isStart = this.graph.startNode === node;
+                const isGoal = this.graph.goalNode === node;
+                
+                console.log('Deleting node:', nodeLabel);
+                console.log('Graph nodes BEFORE delete:', Array.from(this.graph.nodes.keys()));
+                console.log('Graph edges BEFORE delete:', Array.from(this.graph.edges.entries()));
+                
+                if (this.graph.removeNode(node)) {
+                    console.log('Node removed from graph successfully');
+                    console.log('Graph nodes AFTER delete:', Array.from(this.graph.nodes.keys()));
+                    console.log('Graph edges AFTER delete:', Array.from(this.graph.edges.entries()));
+                    
+                    // Reset animation state completely
+                    this.animationState = {
+                        visited: [],
+                        frontier: [],
+                        currentNode: null,
+                        path: [],
+                        explored: 0
+                    };
+                    
+                    // Draw the canvas
+                    this.draw();
+                    
+                    // Build message
+                    let message = 'Node ' + nodeLabel + ' deleted';
+                    if (isStart) message += ' (was START)';
+                    if (isGoal) message += ' (was GOAL)';
+                    document.getElementById('infoPanel').innerHTML = message;
+                    
+                    // Update controller
+                    if (window.controller && typeof window.controller.cleanupDeletedNode === 'function') {
+                        window.controller.cleanupDeletedNode(node);
+                    }
+                }
+            } else {
+                document.getElementById('infoPanel').innerHTML = 
+                    'Click on a node to delete it';
+            }
+            return;
+        }
+        
+        // Handle REMOVE mode
         if (this.isRemoveMode) {
             const edge = this.findEdgeAt(x, y);
             if (edge) {
@@ -194,38 +242,56 @@ export class Renderer {
     }
 
     toggleEdgeMode() {
-    // If remove mode is active, turn it off first
-    if (this.isRemoveMode) {
-        this.isRemoveMode = false;
-        const removeBtn = document.getElementById('removeEdgeBtn');
-        removeBtn.style.background = '';
-        removeBtn.style.color = '';
-        removeBtn.textContent = 'Remove Edge';
-    }
-    
-    // Toggle edge mode
-    this.isEdgeMode = !this.isEdgeMode;
-    this.edgeStartNode = null;
-    const btn = document.getElementById('edgeModeBtn');
-    
-    if (this.isEdgeMode) {
-        btn.style.background = '#2c3e50';
-        btn.style.color = '#ffffff';
-        btn.textContent = 'Exit Edge Mode';
-        this.canvas.style.cursor = 'crosshair';
-        document.getElementById('infoPanel').innerHTML = 
-            'Edge Mode: Click a node, then click another node to create an edge';
-    } else {
-        btn.style.background = '';
-        btn.style.color = '';
-        btn.textContent = 'Edge Mode';
-        this.canvas.style.cursor = 'default';
-        document.getElementById('infoPanel').innerHTML = 
-            'Click to add nodes, drag to move them. Right-click to set start/goal.';
-    }
+        // If delete mode is active, turn it off first
+        if (this.isDeleteMode) {
+            this.isDeleteMode = false;
+            const deleteBtn = document.getElementById('deleteNodeBtn');
+            deleteBtn.style.background = '';
+            deleteBtn.style.color = '';
+            deleteBtn.textContent = 'Delete Node';
+        }
+        
+        // If remove mode is active, turn it off first
+        if (this.isRemoveMode) {
+            this.isRemoveMode = false;
+            const removeBtn = document.getElementById('removeEdgeBtn');
+            removeBtn.style.background = '';
+            removeBtn.style.color = '';
+            removeBtn.textContent = 'Remove Edge';
+        }
+        
+        // Toggle edge mode
+        this.isEdgeMode = !this.isEdgeMode;
+        this.edgeStartNode = null;
+        const btn = document.getElementById('edgeModeBtn');
+        
+        if (this.isEdgeMode) {
+            btn.style.background = '#2c3e50';
+            btn.style.color = '#ffffff';
+            btn.textContent = 'Exit Edge Mode';
+            this.canvas.style.cursor = 'crosshair';
+            document.getElementById('infoPanel').innerHTML = 
+                'Edge Mode: Click a node, then click another node to create an edge';
+        } else {
+            btn.style.background = '';
+            btn.style.color = '';
+            btn.textContent = 'Edge Mode';
+            this.canvas.style.cursor = 'default';
+            document.getElementById('infoPanel').innerHTML = 
+                'Click to add nodes, drag to move them. Right-click to set start/goal.';
+        }
     }
 
     toggleRemoveMode() {
+        // If delete mode is active, turn it off first
+        if (this.isDeleteMode) {
+            this.isDeleteMode = false;
+            const deleteBtn = document.getElementById('deleteNodeBtn');
+            deleteBtn.style.background = '';
+            deleteBtn.style.color = '';
+            deleteBtn.textContent = 'Delete Node';
+        }
+        
         // If edge mode is active, turn it off first
         if (this.isEdgeMode) {
             this.isEdgeMode = false;
@@ -251,6 +317,47 @@ export class Renderer {
             btn.style.background = '';
             btn.style.color = '';
             btn.textContent = 'Remove Edge';
+            this.canvas.style.cursor = 'default';
+            document.getElementById('infoPanel').innerHTML = 
+                'Click to add nodes, drag to move them. Right-click to set start/goal.';
+        }
+    }
+
+    toggleDeleteMode() {
+        // If edge mode is active, turn it off first
+        if (this.isEdgeMode) {
+            this.isEdgeMode = false;
+            this.edgeStartNode = null;
+            const edgeBtn = document.getElementById('edgeModeBtn');
+            edgeBtn.style.background = '';
+            edgeBtn.style.color = '';
+            edgeBtn.textContent = 'Edge Mode';
+        }
+        
+        // If remove mode is active, turn it off first
+        if (this.isRemoveMode) {
+            this.isRemoveMode = false;
+            const removeBtn = document.getElementById('removeEdgeBtn');
+            removeBtn.style.background = '';
+            removeBtn.style.color = '';
+            removeBtn.textContent = 'Remove Edge';
+        }
+        
+        // Toggle delete mode
+        this.isDeleteMode = !this.isDeleteMode;
+        const btn = document.getElementById('deleteNodeBtn');
+        
+        if (this.isDeleteMode) {
+            btn.style.background = '#e74c3c';
+            btn.style.color = '#ffffff';
+            btn.textContent = 'Exit Delete Mode';
+            this.canvas.style.cursor = 'pointer';
+            document.getElementById('infoPanel').innerHTML = 
+                'Delete Mode: Click on a node to delete it';
+        } else {
+            btn.style.background = '';
+            btn.style.color = '';
+            btn.textContent = 'Delete Node';
             this.canvas.style.cursor = 'default';
             document.getElementById('infoPanel').innerHTML = 
                 'Click to add nodes, drag to move them. Right-click to set start/goal.';
@@ -322,12 +429,10 @@ export class Renderer {
                     ctx.lineWidth = isPathEdge ? 4 : 2;
                     ctx.stroke();
 
-                    // Draw weight for ALL edges (including weight 1)
                     const weight = this.graph.getWeight(from, to);
                     const midX = (fromNode.x + toNode.x) / 2;
                     const midY = (fromNode.y + toNode.y) / 2;
                     
-                    // Draw weight in a small circle
                     ctx.beginPath();
                     ctx.arc(midX, midY - 15, 10, 0, 2 * Math.PI);
                     ctx.fillStyle = '#ffffff';

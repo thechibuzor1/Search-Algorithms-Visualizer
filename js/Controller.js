@@ -226,66 +226,66 @@ export class Controller {
     }
 
     nextStep() {
-    if (!this.generator) {
-        console.log('No generator');
-        return;
-    }
-    
-    const result = this.generator.next();
-    this.currentStep = result.value;
-    console.log('Next step:', result.done ? 'done' : 'step', result.value);
+        if (!this.generator) {
+            console.log('No generator');
+            return;
+        }
+        
+        const result = this.generator.next();
+        this.currentStep = result.value;
+        console.log('Next step:', result.done ? 'done' : 'step', result.value);
 
-    // Handle the step if it has a type
-    if (result.value && result.value.type) {
-        console.log('Processing step type:', result.value.type);
-        
-        // Handle failure immediately when it's yielded
-        if (result.value.type === 'failure') {
-            console.log('FAILURE detected in step!');
-            this.stop();
-            this.handleResult(result.value);
-            return;
-        }
-        
-        // Handle goal immediately when it's yielded
-        if (result.value.type === 'goal') {
-            console.log('GOAL detected in step!');
-            this.stop();
-            this.handleResult(result.value);
-            return;
-        }
-        
-        // Handle visit steps normally
-        if (result.value.type === 'visit' && result.value.node) {
-            if (!this.explorationOrder.includes(result.value.node)) {
-                this.explorationOrder.push(result.value.node);
-                this.updateExplorationDisplay();
+        // Handle the step if it has a type
+        if (result.value && result.value.type) {
+            console.log('Processing step type:', result.value.type);
+            
+            // Handle failure immediately when it's yielded
+            if (result.value.type === 'failure') {
+                console.log('FAILURE detected in step!');
+                this.stop();
+                this.handleResult(result.value);
+                return;
             }
-            this.updateInfoFromStep(result.value);
-        }
-        
-        // Always update renderer and stats
-        this.renderer.update(result.value);
-        this.updateStats(result.value);
-    } else if (result.done) {
-        // Generator is done without a final step
-        console.log('Generator done with no final step');
-        this.stop();
-        this.updateInfo('Search completed.', 'info');
-        return;
-    }
-
-    // If the generator is done and we haven't handled it yet
-    if (result.done && !result.value) {
-        console.log('Generator done with no value');
-        this.stop();
-        if (this.currentStep && this.currentStep.type === 'failure') {
-            this.handleResult(this.currentStep);
-        } else {
+            
+            // Handle goal immediately when it's yielded
+            if (result.value.type === 'goal') {
+                console.log('GOAL detected in step!');
+                this.stop();
+                this.handleResult(result.value);
+                return;
+            }
+            
+            // Handle visit steps normally
+            if (result.value.type === 'visit' && result.value.node) {
+                if (!this.explorationOrder.includes(result.value.node)) {
+                    this.explorationOrder.push(result.value.node);
+                    this.updateExplorationDisplay();
+                }
+                this.updateInfoFromStep(result.value);
+            }
+            
+            // Always update renderer and stats
+            this.renderer.update(result.value);
+            this.updateStats(result.value);
+        } else if (result.done) {
+            // Generator is done without a final step
+            console.log('Generator done with no final step');
+            this.stop();
             this.updateInfo('Search completed.', 'info');
+            return;
+        }
+
+        // If the generator is done and we haven't handled it yet
+        if (result.done && !result.value) {
+            console.log('Generator done with no value');
+            this.stop();
+            if (this.currentStep && this.currentStep.type === 'failure') {
+                this.handleResult(this.currentStep);
+            } else {
+                this.updateInfo('Search completed.', 'info');
+            }
         }
     }
-    }  
 
     handleResult(step) {
         console.log('handleResult called with step:', step);
@@ -367,19 +367,26 @@ export class Controller {
     }
 
     reset() {
-        console.log('reset() called');
+        console.log('=== RESET CALLED ===');
         this.stop();
         this.generator = null;
         this.currentStep = null;
         this.explorationOrder = [];
+        console.log('Exploration order reset to empty array');
+        
         this.renderer.reset();
+        console.log('Renderer reset');
+        
         this.resetStats();
+        console.log('Stats reset');
+        
         this.updateExplorationDisplay();
+        console.log('Exploration display updated');
+        
         this.updateInfo('Reset. Ready to search.', 'info');
         this.updateButtons();
+        console.log('=== RESET COMPLETE ===');
     }
-
-   
 
     showNoPathFound() {
         console.log('showNoPathFound called');
@@ -499,9 +506,13 @@ export class Controller {
         const list = this.explorationList;
         const count = this.explorationCount;
         
+        console.log('updateExplorationDisplay called');
+        console.log('Current explorationOrder:', this.explorationOrder);
+        
         count.textContent = this.explorationOrder.length + ' nodes';
         
         if (this.explorationOrder.length === 0) {
+            console.log('Exploration order is empty, showing empty message');
             list.innerHTML = '<span class="exploration-empty">No nodes explored yet</span>';
             return;
         }
@@ -516,8 +527,46 @@ export class Controller {
                 html += '<span class="exploration-arrow"> → </span>';
             }
         }
+        console.log('Generated HTML for exploration list:', html);
         list.innerHTML = html;
         list.scrollTop = list.scrollHeight;
+    }
+
+    cleanupDeletedNode(nodeId) {
+        console.log('=== CLEANUP DELETED NODE ===');
+        console.log('Node to cleanup:', nodeId);
+        console.log('Exploration order BEFORE cleanup:', this.explorationOrder);
+        console.log('Renderers animation state BEFORE cleanup:', this.renderer ? this.renderer.animationState : 'no renderer');
+        
+        // Remove from exploration order
+        const beforeCount = this.explorationOrder.length;
+        this.explorationOrder = this.explorationOrder.filter(n => n !== nodeId);
+        const afterCount = this.explorationOrder.length;
+        console.log('Removed from exploration order. Before:', beforeCount, 'After:', afterCount);
+        console.log('Exploration order AFTER cleanup:', this.explorationOrder);
+        
+        // Update the exploration display
+        this.updateExplorationDisplay();
+        console.log('Exploration display updated');
+        
+        // Reset stats
+        this.resetStats();
+        console.log('Stats reset');
+        
+        // Clear the renderer's animation state
+        if (this.renderer) {
+            console.log('Clearing renderer animation state');
+            this.renderer.animationState.visited = [];
+            this.renderer.animationState.frontier = [];
+            this.renderer.animationState.path = [];
+            this.renderer.animationState.currentNode = null;
+            this.renderer.draw();
+            console.log('Renderer animation state after cleanup:', this.renderer.animationState);
+        }
+        
+        // Reset the info panel
+        this.updateInfo('Node ' + nodeId + ' deleted. Ready to search.', 'info');
+        console.log('=== CLEANUP COMPLETE ===');
     }
 
     setControlsEnabled(enabled) {
@@ -530,6 +579,7 @@ export class Controller {
         
         document.getElementById('edgeModeBtn').disabled = !enabled;
         document.getElementById('removeEdgeBtn').disabled = !enabled;
+        document.getElementById('deleteNodeBtn').disabled = !enabled;
         document.getElementById('clearGraphBtn').disabled = !enabled;
         document.getElementById('sampleGraphBtn').disabled = !enabled;
         
@@ -543,6 +593,7 @@ export class Controller {
         
         document.getElementById('edgeModeBtn').style.opacity = opacity;
         document.getElementById('removeEdgeBtn').style.opacity = opacity;
+        document.getElementById('deleteNodeBtn').style.opacity = opacity;
         document.getElementById('clearGraphBtn').style.opacity = opacity;
         document.getElementById('sampleGraphBtn').style.opacity = opacity;
         

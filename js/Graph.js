@@ -54,19 +54,42 @@ export class Graph {
 
     removeNode(id) {
         if (this.nodes.has(id)) {
-            // Remove all edges connected to this node
+            console.log('Removing node:', id);
+            
+            // Get all neighbors of the node to be deleted
             const neighbors = this.edges.get(id) || [];
-            for (const neighbor of neighbors) {
-                this.removeEdge(id, neighbor);
+            console.log('Neighbors of', id, ':', neighbors);
+            
+            // Remove this node from all neighbors' edge lists
+            for (const neighborId of neighbors) {
+                const neighborEdges = this.edges.get(neighborId);
+                if (neighborEdges) {
+                    const index = neighborEdges.indexOf(id);
+                    if (index > -1) {
+                        neighborEdges.splice(index, 1);
+                        console.log('Removed', id, 'from', neighborId, "'s edges");
+                    }
+                    // Also remove the weight
+                    this.weights.delete(neighborId + '-' + id);
+                    this.weights.delete(id + '-' + neighborId);
+                }
             }
             
-            this.nodes.delete(id);
+            // Remove the node's own edge list
             this.edges.delete(id);
             
+            // Remove the node
+            this.nodes.delete(id);
+            
+            // Clear start/goal if they were deleted
             if (this.startNode === id) this.startNode = null;
             if (this.goalNode === id) this.goalNode = null;
+            
+            console.log('Node', id, 'removed successfully');
+            console.log('Remaining nodes:', Array.from(this.nodes.keys()));
+            console.log('Remaining edges:', Array.from(this.edges.entries()));
             return true;
-        }
+        }   
         return false;
     }
 
