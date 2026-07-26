@@ -30,6 +30,10 @@ document.getElementById('sampleGraphBtn').addEventListener('click', () => {
     createSampleGraph(graph, renderer, controller);
 });
 
+document.getElementById('removeEdgeBtn').addEventListener('click', () => {
+    renderer.toggleRemoveMode();
+});
+
 function createSampleGraph(graph, renderer, controller) {
     console.log('Creating sample graph...');
     graph.clear();
