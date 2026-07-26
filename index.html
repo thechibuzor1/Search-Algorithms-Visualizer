@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Search Algorithm Visualizer | Academic Research Tool</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <div id="app">
+        <header>
+            <h1>Search Algorithm Visualizer</h1>
+            <p>Interactive visualization of BFS, DFS, Depth-Limited, Iterative Deepening &amp; Uniform Cost Search</p>
+        </header>
+
+        <div id="container">
+            <div id="canvas-container">
+                <canvas id="graphCanvas" width="900" height="650"></canvas>
+                
+                <div class="legend">
+                    <div class="legend-item">
+                        <span class="color-box" style="background:#4ECDC4;"></span> Visited
+                    </div>
+                    <div class="legend-item">
+                        <span class="color-box" style="background:#FFE66D;"></span> Frontier
+                    </div>
+                    <div class="legend-item">
+                        <span class="color-box" style="background:#FF6B6B;"></span> Current
+                    </div>
+                    <div class="legend-item">
+                        <span class="color-box" style="background:#FFD700;"></span> Solution Path
+                    </div>
+                    <div class="legend-item">
+                        <span class="color-box" style="background:#2196F3; border-color: #2196F3;"></span> Start Node
+                    </div>
+                    <div class="legend-item">
+                        <span class="color-box" style="background:#F44336; border-color: #F44336;"></span> Goal Node
+                    </div>
+                </div>
+
+                <div class="graph-actions">
+                    <button id="clearGraphBtn" class="btn-secondary">Clear Graph</button>
+                    <button id="sampleGraphBtn" class="btn-secondary">Load Sample</button>
+                    <button id="edgeModeBtn" class="btn-secondary">Edge Mode</button>
+                    <button id="removeEdgeBtn" class="btn-secondary">Remove Edge</button>
+                </div>
+            </div>
+
+            <div id="controls">
+                <h2>Search Parameters</h2>
+                
+                <div class="control-group">
+                    <label for="algorithmSelect">Algorithm Selection</label>
+                    <select id="algorithmSelect">
+                        <option value="bfs">Breadth-First Search (BFS)</option>
+                        <option value="dfs">Depth-First Search (DFS)</option>
+                        <option value="dls">Depth-Limited Search (DLS)</option>
+                        <option value="ids">Iterative Deepening Search (IDS)</option>
+                        <option value="ucs">Uniform Cost Search (UCS)</option>
+                    </select>
+                </div>
+
+                <div id="algorithmNote" class="algorithm-note">
+                    <strong>Note:</strong> BFS, DFS, DLS, and IDS use <strong>unweighted</strong> edges (all edges cost 1).<br>
+                    UCS uses <strong>weighted</strong> edges (costs shown on edges).
+                </div>
+
+                <div id="depthLimitGroup" class="control-group" style="display:none;">
+                    <label for="depthLimit">Depth Limit Parameter</label>
+                    <input type="number" id="depthLimit" value="3" min="1" max="10">
+                </div>
+
+                <div class="control-group">
+                    <label for="startNode">Start Node</label>
+                    <input type="text" id="startNode" value="A" placeholder="e.g., A">
+                </div>
+
+                <div class="control-group">
+                    <label for="goalNode">Goal Node</label>
+                    <input type="text" id="goalNode" value="H" placeholder="e.g., H">
+                </div>
+
+                <div class="control-group">
+                    <label>Animation Speed: <span id="speedLabel">Medium</span></label>
+                    <input type="range" id="speedSlider" min="100" max="1000" value="500" step="50">
+                </div>
+
+                <div class="control-group button-group">
+                    <button id="startBtn" class="btn-primary">Start</button>
+                    <button id="pauseBtn" class="btn-warning">Pause</button>
+                    <button id="resetBtn" class="btn-danger">Reset</button>
+                </div>
+
+                <div id="statsPanel">
+                    <div class="stat-item">
+                        <span class="stat-label">Nodes Explored</span>
+                        <span id="nodesExplored" class="stat-value">0</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-label">Path Length</span>
+                        <span id="pathLength" class="stat-value">-</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-label">Path Cost</span>
+                        <span id="pathCost" class="stat-value">-</span>
+                    </div>
+                </div>
+
+                <div id="infoPanel">
+                    <strong>Instructions</strong><br>
+                    1. Click on canvas to add nodes<br>
+                    2. Click "Edge Mode" then click two nodes to connect<br>
+                    3. Click "Remove Edge" then click an edge to delete it<br>
+                    4. Right-click a node to set as start/goal<br>
+                    5. Select algorithm and click Start
+                </div>
+
+                <div class="academic-note">
+                    Russell, S. &amp; Norvig, P. (2020). <em>Artificial Intelligence: A Modern Approach</em>.
+                    Pearson Education, 4th Edition.
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script type="module" src="js/main.js"></script>
+</body>
+</html>
