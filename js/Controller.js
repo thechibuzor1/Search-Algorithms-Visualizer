@@ -101,23 +101,111 @@ export class Controller {
         }
     }
 
-    updateAlgorithmNote() {
+   updateAlgorithmNote() {
         const algo = this.algorithmSelect.value;
         const note = document.getElementById('algorithmNote');
+        
+        const explanations = {
+            'bfs': {
+                title: 'Breadth-First Search (BFS)',
+                type: 'unweighted',
+                description: 'Explores all nodes at the present depth level before moving on to nodes at the next depth level.',
+                details: [
+                    'Uses a queue (FIFO) to track nodes to explore',
+                    'Guarantees the shortest path in terms of number of edges',
+                    'Complete: finds a solution if one exists',
+                    'Optimal: finds the shortest path (in unweighted graphs)',
+                    'Time complexity: O(b^d) where b = branching factor, d = depth of solution'
+                ]
+            },
+            'dfs': {
+                title: 'Depth-First Search (DFS)',
+                type: 'unweighted',
+                description: 'Explores as far as possible along each branch before backtracking.',
+                details: [
+                    'Uses a stack (LIFO) to track nodes to explore',
+                    'Not guaranteed to find the shortest path',
+                    'Complete: finds a solution if one exists (in finite graphs)',
+                    'Not optimal (may find a longer path)',
+                    'Time complexity: O(b^m) where m = maximum depth of the tree'
+                ]
+            },
+            'dls': {
+                title: 'Depth-Limited Search (DLS)',
+                type: 'unweighted',
+                description: 'DFS with a predetermined depth limit to avoid infinite paths.',
+                details: [
+                    'DFS with a maximum depth cutoff',
+                    'Prevents infinite loops in graphs with cycles',
+                    'Not complete if solution is deeper than the limit',
+                    'Not optimal (may find a longer path)',
+                    'Time complexity: O(b^l) where l = depth limit'
+                ]
+            },
+            'ids': {
+                title: 'Iterative Deepening Search (IDS)',
+                type: 'unweighted',
+                description: 'Repeatedly applies DLS with increasing depth limits until a solution is found.',
+                details: [
+                    'Combines the benefits of BFS and DFS',
+                    'Uses DLS with increasing limits: 0, 1, 2, 3, ...',
+                    'Complete: finds a solution if one exists',
+                    'Optimal: finds the shortest path (in unweighted graphs)',
+                    'Time complexity: O(b^d) where d = depth of solution',
+                    'Space complexity: O(bd) - much better than BFS'
+                ]
+            },
+            'ucs': {
+                title: 'Uniform Cost Search (UCS)',
+                type: 'weighted',
+                description: 'Expands the node with the lowest path cost, considering edge weights.',
+                details: [
+                    'Uses a priority queue ordered by path cost',
+                    'Complete: finds a solution if one exists (with non-negative edge weights)',
+                    'Optimal: finds the path with minimum total cost',
+                    'Time complexity: O(b^(1 + C*/ε)) where C* = optimal cost, ε = minimum edge cost',
+                    'Space complexity: O(b^(1 + C*/ε))'
+                ]
+            }
+        };
+        
+        const algoInfo = explanations[algo];
         const isWeighted = algo === 'ucs';
         
+        let html = `
+            <div class="algorithm-title"><strong>${algoInfo.title}</strong></div>
+            <div class="algorithm-description">${algoInfo.description}</div>
+            <div class="algorithm-type">
+                <span class="type-badge ${isWeighted ? 'weighted' : 'unweighted'}">
+                    ${isWeighted ? 'Weighted' : 'Unweighted'} Edges
+                </span>
+            </div>
+            <ul class="algorithm-details">
+        `;
+        
+        algoInfo.details.forEach(detail => {
+            html += `<li>${detail}</li>`;
+        });
+        
+        html += `</ul>`;
+        
         if (isWeighted) {
-            note.innerHTML = `
-                <strong>Note:</strong> UCS uses <strong class="weighted">weighted</strong> edges. 
-                Path cost is the sum of edge weights.
+            html += `
+                <div class="algorithm-note-weight">
+                    <strong>Note:</strong> UCS uses <strong class="weighted">weighted</strong> edges. 
+                    Path cost is the sum of edge weights. Edge weights are shown on the graph.
+                </div>
             `;
         } else {
-            const algoName = this.algorithmSelect.options[this.algorithmSelect.selectedIndex].text;
-            note.innerHTML = `
-                <strong>Note:</strong> ${algoName} uses <strong class="unweighted">unweighted</strong> edges. 
-                All edges have cost 1. Path cost = path length.
+            html += `
+                <div class="algorithm-note-weight">
+                    <strong>Note:</strong> ${algoInfo.title} uses <strong class="unweighted">unweighted</strong> edges. 
+                    All edges have cost 1. Path cost = path length.
+                </div>
             `;
         }
+        
+        note.innerHTML = html;
     }
 
     updateSpeedLabel() {
